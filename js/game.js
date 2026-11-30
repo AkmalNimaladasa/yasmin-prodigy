@@ -29,7 +29,7 @@ function newGame(bot, opts) {
   opts = opts || {};
   const bag = WP.newBag();
   G = { bot, board: new Array(225).fill(null), bag, rack: [], opp: bag.splice(0, 7), sc: [0, 0], turn: 0, log: [], last: [], zeros: 0, hints: 3, over: false, coach: [], best: null, started: Date.now(),
-    tour: !!opts.tour, clock: opts.tour ? { left: 25 * 60000 } : null, lastBot: null, nudged: false };
+    tour: !!opts.tour, clock: opts.tour ? { left: 25 * 60000 } : null, lastBot: null, nudged: false, oi: opts.oi || null };
   G.rack = bag.splice(0, 7).map((ch, k) => ({ ch, id: k, at: null, as: null }));
   G.turn = Math.random() < 0.5 ? 0 : 1; S.game = G; save(); snd.clack(8); go('game');
   quest('game');
@@ -37,8 +37,8 @@ function newGame(bot, opts) {
 }
 const placedTiles = () => G.rack.filter(t => t.at != null).map(t => ({ i: t.at, ch: t.ch === '?' ? t.as : t.ch, b: t.ch === '?', id: t.id }));
 const rackLetters = () => G.rack.map(t => t.ch);
-const oppName = () => G.tour && S.tour ? S.tour.field[S.tour.opp[S.tour.round]].n : BOTS[G.bot][0];
-const oppCol = () => G.tour && S.tour ? S.tour.field[S.tour.opp[S.tour.round]].c : BOTS[G.bot][3];
+const oppInfo = () => G.oi || { n: BOTS[G.bot][0], c: BOTS[G.bot][3], sk: BOTS[G.bot][2], r: BOTS[G.bot][4] };
+const oppName = () => oppInfo().n, oppCol = () => oppInfo().c;
 const fmtClock = ms => { const neg = ms < 0; ms = Math.abs(ms); const m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return (neg ? '-' : '') + m + ':' + String(s).padStart(2, '0'); };
 
 VIEWS.game = function () {
@@ -239,7 +239,7 @@ function botTurn() {
   const myG = G; const t0 = Date.now();
   setTimeout(() => {
     let moves = []; try { moves = WP.genMoves(myG.board, myG.opp); } catch (e) {}
-    const skill = myG.tour && S.tour ? S.tour.field[S.tour.opp[S.tour.round]].sk : BOTS[myG.bot][2];
+    const skill = myG.oi ? myG.oi.sk : BOTS[myG.bot][2];
     let m = WP.aiChoose(moves, skill);
     if (myG.tour && m && Math.random() < 0.08) { const ph = makePhony(moves, myG.opp); if (ph) m = ph; }
     const wait = Math.max(0, 900 + Math.random() * 900 - (Date.now() - t0));
@@ -317,7 +317,7 @@ function finish(resigned) {
   const win = G.sc[0] > G.sc[1], tie = G.sc[0] === G.sc[1], margin = G.sc[0] - G.sc[1];
   const st = win ? (margin >= 100 ? 3 : margin >= 50 ? 2 : 1) : 0;
   const mv = G.coach.filter(c => c.pct >= 0); const acc = mv.length ? Math.round(mv.reduce((a, b) => a + b.pct, 0) / mv.length) : 0;
-  const oppR = G.tour && S.tour ? S.tour.field[S.tour.opp[S.tour.round]].r : BOTS[G.bot][4];
+  const oppR = oppInfo().r;
   const dR = rate(oppR, win ? 1 : tie ? 0.5 : 0);
   S.games++; if (win) { S.wins++; quest('win'); badge('first'); if (!G.tour) { S.beat[G.bot] = 1; if (G.bot === 7) badge('prof'); if (G.bot === 8) badge('quill'); } }
   if (!G.tour && (S.stars[G.bot] || 0) < st) S.stars[G.bot] = st;
