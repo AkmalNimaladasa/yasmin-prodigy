@@ -70,7 +70,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .stars{color:var(--gold);letter-spacing:2px;white-space:nowrap}.stars i{font-style:normal;color:#ffffff22}.stars.big{font-size:34px}
 .cn{display:inline-flex;align-items:center;gap:4px;font-weight:900;color:#ffd75e;white-space:nowrap}.cn svg{width:17px;height:17px}
 /* mascot */
-.lexi{display:inline-block;flex:none}.lexi.float{animation:float 3s ease-in-out infinite}.lexi.hop{animation:hop .9s ease-in-out infinite}
+.lexi{display:inline-block;flex:none;position:relative}.lexi.bob{animation:float 3s ease-in-out infinite}.lexi.hop{animation:hop .9s ease-in-out infinite}
 .lexi .blink{animation:blink 4s infinite;transform-origin:50% 47px}
 @keyframes float{50%{transform:translateY(-6px)}}@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) rotate(-3deg)}60%{transform:translateY(-8px) rotate(3deg)}}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 .says{display:flex;align-items:flex-end;gap:8px;margin:4px 0 10px}
@@ -255,3 +255,22 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 @media (min-width:600px){.coach{bottom:20px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .view-game .toasts{top:calc(env(safe-area-inset-top) + 62px)}
+
+/* v4: question header, letter lab, score attack, spin */
+.qh2{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.qh2 .qtext{flex:1;min-width:0;font:600 21px/1.25 "Fredoka Variable",system-ui;color:var(--txt)}
+.mult{background:var(--pink);color:#fff;border-radius:999px;padding:4px 10px;font-weight:900;font-size:14px}
+.risk{display:flex;align-items:center;gap:10px;background:#ff5f6d26;border:2px solid #ff5f6d66;color:#ffd0d4;border-radius:18px;padding:10px 12px;margin:10px 0;font-weight:800;width:100%;text-align:left}.risk svg{color:#ff8f99;width:26px;height:26px}
+.feat{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;box-shadow:0 5px 0 var(--violet2)}.feat .ti{background:#ffffff33;color:#fff}.feat .mute{color:#ffe6f1}
+.feat2{display:flex;gap:12px;align-items:center}.feat2 .ti{background:var(--blue);color:#06263a}
+.lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.lt{position:relative;aspect-ratio:1;border-radius:14px;background:#ffffff10;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 28px/1 "Fredoka Variable";color:var(--mute)}
+.lt sub{font:800 11px "Nunito Variable";margin-top:2px}.lt .st{position:absolute;bottom:3px;font-size:10px;letter-spacing:1px;color:var(--gold)}
+.lt.s1,.lt.s2{background:linear-gradient(var(--tile),var(--tile2));color:var(--tileInk);box-shadow:inset 0 -3px 0 var(--tileEdge)}
+.lt.s3{background:linear-gradient(#fff0b0,#ffcf4d);color:#3d2700;box-shadow:inset 0 -3px 0 #b88412,0 0 0 2px var(--gold)}
+.lt .cr{position:absolute;top:-8px;right:-5px;color:var(--gold)}.lt .cr svg{width:18px;height:18px;fill:var(--gold);stroke:#7a5200}
+.coll{display:flex;align-items:center;gap:10px}.coll .bar{height:14px}
+.sasum{display:flex;justify-content:center;gap:10px;align-items:baseline;font:600 44px/1 "Fredoka Variable"}.sasum span{font-size:18px;color:var(--mute)}
+.wheelbox{position:relative;width:260px;height:260px;margin:10px auto}.wheel{width:100%;height:100%;border-radius:50%;border:6px solid #fff;box-shadow:0 8px 0 #0005;transition:transform 3.4s cubic-bezier(.12,.75,.15,1)}
+.wheel span{position:absolute;left:50%;top:50%;width:46%;transform-origin:0 50%;text-align:right;padding-right:10px;font:600 14px "Fredoka Variable";color:#1a1230;margin-top:-9px}
+.pointer{position:absolute;left:50%;top:-10px;margin-left:-14px;width:0;height:0;border:14px solid transparent;border-top:26px solid #fff;border-bottom:0;z-index:2;filter:drop-shadow(0 3px 0 #0005)}
+.hubx{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--pink)}

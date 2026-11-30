@@ -2,7 +2,7 @@
 'use strict';
 // ---------- PLAY ----------
 VIEWS.play = function () {
-  const g = S.game && !S.game.over ? S.game : null; const next = BOTS.findIndex((b, i) => !S.beat[i]); const nb = next < 0 ? BOTS.length - 1 : next;
+  const g = S.game && !S.game.over && !S.game.sa ? S.game : null; const next = BOTS.findIndex((b, i) => !S.beat[i]); const nb = next < 0 ? BOTS.length - 1 : next;
   let h = topbar() + '<h1>Play</h1>';
   if (g) h += '<button class="card resume" data-go="game">' + ic('play') + '<span><b>Continue your ' + (g.tour ? 'tournament ' : '') + 'game</b><br><span class="mute sm">You ' + g.sc[0] + ' – ' + g.sc[1] + '</span></span></button>';
   h += '<div class="card vs"><div class="vsrow">' + meAv('lg') + '<span class="vsx">VS</span>' + avatarH(BOTS[nb][0], BOTS[nb][3], 'lg') + '</div><b class="disp">' + BOTS[nb][0] + '</b><span class="mute">' + BOTS[nb][1] + ' · rating ' + BOTS[nb][4] + '</span><button class="btn" data-play="' + nb + '">' + ic('play') + 'Play ' + BOTS[nb][0].split(' ')[0] + '</button></div>';
@@ -71,6 +71,8 @@ function standingsH(st) { return '<div class="card stand"><div class="sh"><span>
 VIEWS.arcade = function () {
   const dailyDone = S.dailyDay === today();
   const tiles = [
+    ['sadaily', 'Daily Score Attack', S.saDay === today() ? 'Done: ' + S.saDaily + '% of max' : '5 boards · same for everyone today', 'target', '#2fd39a'],
+    ['sa', 'Score Attack', 'Max points from ANY letters', 'crown', '#ff5fa2'],
     ['daily', 'Daily puzzle', dailyDone ? 'Solved today ✓' : 'Find the best move · +30 XP', 'gift', '#ffcb45'],
     ['puzzle', 'Best-move puzzles', 'Pick the top-scoring play', 'target', '#ff5fa2'],
     ['blitz', 'Anagram Blitz', '60 seconds, make every word', 'bolt', '#4cc3ff'],
@@ -94,6 +96,8 @@ VIEWS.drill = function (id) {
   const back = '<div class="qtop"><button class="iconbtn" data-go="arcade" aria-label="Close">' + ic('x') + '</button>';
   if (id === 'daily' || id === 'puzzle') return puzzleView(id === 'daily');
   if (id === 'finder') return finderView();
+  if (id === 'sa') return startScoreAttack(false);
+  if (id === 'sadaily') { if (S.saDay === today()) { toast('Today\'s done! Try a practice Score Attack.'); return startScoreAttack(false); } return startScoreAttack(true); }
   if (id === 'review') {
     if (!S.mist.length) { $('#app').innerHTML = back + '</div>' + lexiSays('No mistakes saved yet. Wrong answers in lessons land here so you can fix them.', 'happy') + '<button class="btn" data-go="map">Go to a lesson</button>'; return; }
     const qs = shuffle(S.mist).slice(0, 10).map(q => q.t === 'mc' || q.t === 'calc' ? Object.assign({}, q, { opts: shuffle(q.opts) }) : q);
@@ -260,7 +264,7 @@ VIEWS.welcome = function () {
   let step = 0; const name = S.name || 'Yasmin';
   const steps = [
     () => '<div class="wel">' + lexi('wow', 150, 'hop') + '<div class="word big c">' + [...'PRODIGY'].map(c => tileH(c)).join('') + '</div><h1 class="huge">Hello, ' + esc(name) + '!</h1><p>I\'m <b>Lexi</b>, your word coach. This app was made just for you, to turn you into a Scrabble champion.</p><button class="btn" id="wn">Nice to meet you!</button></div>',
-    () => '<div class="wel">' + lexi('happy', 120, 'float') + '<h1>Here\'s the plan</h1><div class="plan"><div>' + ic('map') + '<span><b>Journey</b> · bite-size lessons: triple squares, two-letter words, J Q X Z, bingos, strategy</span></div><div>' + ic('game') + '<span><b>Play</b> · 9 opponents, and I rate every move you make</span></div><div>' + ic('trophy') + '<span><b>Tournaments</b> · real rules, all the way to the World Championship</span></div><div>' + ic('bolt') + '<span><b>Arcade</b> · fun speed games that build word power</span></div></div><button class="btn" id="wn">Sounds great</button></div>',
+    () => '<div class="wel">' + lexi('happy', 120, 'float') + '<h1>Here\'s the plan</h1><div class="plan"><div>' + ic('map') + '<span><b>Journey</b> · bite-size lessons: triple squares, two-letter words, J Q X Z, bingos, strategy</span></div><div>' + ic('game') + '<span><b>Letter Lab & Score Attack</b> · the best words for every letter, and how to score big with ANY rack</span></div><div>' + ic('game') + '<span><b>Play</b> · 9 opponents, and I rate every move you make</span></div><div>' + ic('trophy') + '<span><b>Tournaments</b> · real rules, all the way to the World Championship</span></div><div>' + ic('bolt') + '<span><b>Arcade</b> · fun speed games that build word power</span></div></div><button class="btn" id="wn">Sounds great</button></div>',
     () => '<div class="wel">' + lexi('think', 110) + '<h1>How much a day?</h1><p class="mute">You can change this any time.</p><div class="menu">' + [[30, 'Casual', '5 min'], [50, 'Regular', '10 min'], [80, 'Serious', '15 min'], [120, 'Champion', '20+ min']].map(g => '<button data-g="' + g[0] + '"' + (S.goal === g[0] ? ' class="on"' : '') + '>' + ic('target') + '<span><b>' + g[1] + '</b> · ' + g[2] + ' a day</span></button>').join('') + '</div></div>'
   ];
   const draw = () => { $('#app').innerHTML = steps[step](); const n = $('#wn'); if (n) n.onclick = () => { snd.ok(step); step++; draw(); }; $$('[data-g]').forEach(b => b.onclick = () => { S.goal = +b.dataset.g; S.onboard = true; save(); snd.win(); confetti(160); go('lesson', 'basics'); }); };
@@ -271,7 +275,7 @@ VIEWS.welcome = function () {
   document.body.insertAdjacentHTML('beforeend', '<nav class="tabs"></nav>');
   document.body.className = 'th-' + S.theme + ' sk-' + S.skin; xpBoost();
   $('#app').innerHTML = '<div class="splash">' + lexi('happy', 120, 'float') + '<p class="mute">Shuffling the tiles…</p></div>';
-  fetch('data/dict.bin?v=3').then(r => { if (!r.ok) throw new Error('dict ' + r.status); return r.arrayBuffer(); }).then(buf => {
+  fetch('data/dict.bin?v=4').then(r => { if (!r.ok) throw new Error('dict ' + r.status); return r.arrayBuffer(); }).then(buf => {
     WP.loadDict(buf); go(S.onboard ? 'map' : 'welcome');
   }).catch(() => { $('#app').innerHTML = '<div class="card center" style="margin-top:30vh"><b>Couldn\'t load the word list.</b><p class="mute">Check your internet connection for the first launch.</p><button class="btn" onclick="location.reload()">Try again</button></div>'; });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

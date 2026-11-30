@@ -116,7 +116,35 @@ def prob(a):
 top=sorted(alpha, key=lambda a:-prob(a))[:1400]
 bingo7=[[a,sorted(alpha[a])] for a in top]
 COLLINS2="CH DI EA EE FY GU IO JA KO KY NY OB OO OU ST UG UR YU ZE ZO".split()
-out = {'bingo7': bingo7, 'collins2': COLLINS2, 'twos': TWOS, 'mean': MEAN, 'qnou': qnou, 'power3': power, 'power4': power4, 'stems': stems,
+
+# ---- Letter Lab: everyday power words per letter (hand-picked, filtered to valid) + pro lists ----
+CUR = {
+'A':'ZA AX JAB JAM JAW ZAP WAX FAX YAK HAZY QUAY ZEAL JAZZ','B':'BY BOX JAB JOB BIZ BOXY BUZZ JIBE BEVY ZEBU',
+'C':'COZY CZAR COAX CHEF CHEW ZINC CRAZY PECK CHOW JUICY','D':'AD DO ED ID ZED ADZ JADE DOZE DAZE DOXY JUDO',
+'E':'EX EH EM ZEE ZED HEX VEX KEY JET FEZ JOKE','F':'FA FE EF IF OF FAX FIX FOX FEZ FIZZ FUZZ FAZE',
+'G':'GI GO AG GYM JAG JOG ZAG ZIG GAZE GLITZ','H':'AH EH HA HE HI HM HO OH SH UH HEX HAZY HAJ',
+'I':'XI QI KI JIB FIX MIX ZIT WIZ QUIZ JINX','J':'JO JAB JAM JAW JOB JOT JOY HAJ RAJ TAJ JINX JOKE JUKE JUMP',
+'K':'KA KI OK YAK KEY KEX WOK JOKE KIWI KUDZU','L':'LA LI LO AL EL LAX LOX LUX JOLLY ZEAL',
+'M':'MM HM UM OM MAX MIX ZOOM JAM MAZE','N':'NA NE NO NU AN EN IN ON UN ZINC JINX NIX',
+'O':'OX OY OH OW OK JO OXO ZOO BOX FOX JOY COZY','P':'PA PE PI PO OP UP PYX ZAP PIX POX JUMP',
+'Q':'QI QAT QAID QOPH QUIZ QUAY QUIT AQUA FAQIR TRANQ','R':'AR ER OR RE RAJ REX CZAR ZERO',
+'S':'AS ES IS OS US SH SIX SAX SEX QIS ZAS JOBS','T':'AT IT UT TA TI TO ET TE TAJ JOT ZIT TAX',
+'U':'UH UM UN UP US UT MU NU XU QUIZ JUMP JUKE LUX TUX','V':'VEX VOW VOX VAV VIA EVE OVA VIZ',
+'W':'AW OW WE WO WAX WOK JAW WIZ HOW','X':'AX EX OX XI XU BOX FOX WAX SIX MAX PYX ZAX OXY',
+'Y':'AY BY MY OY YA YE YO YAK KEY GYM MYTH JOY','Z':'ZA ZAX ZAP ZED ZEE ZIT ZOO ADZ BIZ FEZ WIZ COZY'}
+VALS=dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ',[1,3,3,2,1,4,2,4,1,8,5,1,3,1,1,3,10,1,1,1,1,4,4,8,4,10]))
+sc=lambda w:sum(VALS[c] for c in w)
+letters={}
+for L,ws in CUR.items():
+    good=[w for w in ws.split() if w in W and L in w]; bad=[w for w in ws.split() if w not in W or L not in w]
+    if bad: print('dropped',L,bad)
+    twos=[w for w in TWOS if L in w]
+    p3=sorted([w for w in W if len(w)==3 and L in w], key=lambda w:(-sc(w),w))[:10]
+    p4=sorted([w for w in W if len(w)==4 and L in w], key=lambda w:(-sc(w),w))[:8]
+    letters[L]={'cur':good,'twos':twos,'p3':p3,'p4':p4}
+novow=sorted([w for w in W if 2<=len(w)<=6 and not any(c in 'AEIOU' for c in w)], key=lambda w:(len(w),w))
+
+out = {'letters': letters, 'novow': novow, 'bingo7': bingo7, 'collins2': COLLINS2, 'twos': TWOS, 'mean': MEAN, 'qnou': qnou, 'power3': power, 'power4': power4, 'stems': stems,
        'hook2': hook2, 'hook3': hook3, 'threes': threes, 'vowel': vowel, 'phony2': phony2}
 (ROOT/'js/drills.js').write_text('var DRILLS=' + json.dumps(out, separators=(',', ':')) + ';\n')
 print('qnou', len(qnou), 'power3', {k: len(v) for k, v in power.items()}, 'threes', len(threes), 'vowel', len(vowel), 'phony2', len(phony2))

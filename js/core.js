@@ -17,7 +17,7 @@ const DEF = { name: 'Yasmin', onboard: false, xp: 0, coins: 60, streak: 0, best:
   done: {}, beat: {}, stars: {}, badges: {}, games: 0, wins: 0, bingos: 0, bestScore: 0, bestMove: null, puzzles: 0, puzzleRight: 0, dailyDay: '', dailyOk: false,
   rating: 800, peak: 800, rhist: [], coachSum: 0, coachN: 0, game: null, hi: {}, q: { day: '', c: {}, claimed: {}, bonus: false }, cal: { day: '', n: 0 },
   lg: { week: '', tier: 0, xp: 0 }, owned: { classic: 1, wood: 1 }, theme: 'classic', skin: 'wood', hintTok: 2, trophies: {}, tour: null, clock: true,
-  mist: [], arcade: 0, tutDone: false, chal: 0, xp2Until: 0 };
+  mist: [], arcade: 0, tutDone: false, chal: 0, xp2Until: 0, lm: {}, spinDay: '', saDay: '', saBest: 0, saDaily: 0 };
 let S;
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
@@ -91,7 +91,7 @@ function lexi(mood, size, cls) {
     : mood === 'wow' ? '<ellipse cx="50" cy="66" rx="6" ry="7" fill="#7a2d2d"/>'
     : mood === 'think' ? '<path d="M43 66h14" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/>'
     : '<path d="M38 61q12 13 24 0" fill="#7a2d2d"/><path d="M42 64q8 5 16 0" fill="#ff8a8a"/>';
-  return '<div class="lexi ' + (cls || '') + ' m-' + mood + '" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="0 -14 100 118" style="width:100%;height:100%;stroke:none">' +
+  return '<div class="lexi ' + (cls || '').replace(/\bfloat\b/, 'bob') + ' m-' + mood + '" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="0 -14 100 118" style="width:100%;height:100%;stroke:none">' +
     '<ellipse cx="50" cy="100" rx="30" ry="5" fill="#0003"/>' +
     '<path d="M28 12 33 -4l9 10 8-14 8 14 9-10 5 16z" fill="#ffcb45" stroke="#c98d12" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="-3" r="3.4" fill="#ff5fa2"/><circle cx="33" cy="-5" r="2.4" fill="#4cc3ff"/><circle cx="67" cy="-5" r="2.4" fill="#2fd39a"/>' +
     '<rect x="12" y="14" width="76" height="80" rx="16" fill="#c99a52"/><rect x="12" y="10" width="76" height="78" rx="16" fill="#f8e2b2"/><rect x="20" y="15" width="60" height="7" rx="3.5" fill="#fff4d8"/>' +
@@ -135,7 +135,7 @@ function updTop() { const x = $('#tpx'); if (x) x.textContent = S.xp; const c = 
 const BADGES = [['first', 'First win', 'Win a game', 'W'], ['bingo', 'Bingo!', 'Play all 7 tiles at once', 'B'], ['twos', 'Two-letter queen', 'Finish the two-letter chapter', 'Q'], ['power', 'Power player', 'Finish Power Tiles', 'Z'],
   ['big', 'Big scorer', 'Score 300+ in a game', 'X'], ['move50', 'Fifty-pointer', 'Score 50+ in one move', 'J'], ['tw', 'Triple threat', 'Score 30+ using a triple word', 'T'], ['puzzle10', 'Puzzle solver', 'Solve 10 best-move puzzles', 'P'],
   ['week', 'Seven days', 'A 7-day streak', 'S'], ['month', 'Unstoppable', 'A 30-day streak', 'U'], ['chal', 'Phony catcher', 'Challenge off a phony word', 'C'], ['cup', 'Trophy winner', 'Win a tournament', 'K'],
-  ['prof', 'Beat the Professor', 'Win against The Professor', 'F'], ['quill', 'Grandmaster', 'Beat Grandmaster Quill', 'G'], ['world', 'World Champion', 'Win the World Championship', 'Y'], ['no1', 'World No. 1', 'Reach a 2050 rating', 'N']];
+  ['prof', 'Beat the Professor', 'Win against The Professor', 'F'], ['quill', 'Grandmaster', 'Beat Grandmaster Quill', 'G'], ['world', 'World Champion', 'Win the World Championship', 'Y'], ['no1', 'World No. 1', 'Reach a 2050 rating', 'N'], ['az', 'A to Z', 'Master all 26 letters', 'A'], ['sa90', 'Point machine', 'Score 90%+ in Score Attack', 'M']];
 function badge(id) { if (S.badges[id]) return; S.badges[id] = 1; S.coins += 25; save(); const b = BADGES.find(x => x[0] === id); if (b) setTimeout(() => { snd.coin(); toast(ic('star') + ' Badge: <b>' + b[1] + '</b> +25 coins'); }, 500); }
 function levelUp(l) { snd.level(); confetti(150); addCoins(30); const d = document.createElement('div'); d.className = 'over'; d.innerHTML = '<div><div class="rays">' + lexi('wow', 130, 'hop') + '</div><p class="kick">LEVEL UP</p><h1 class="huge">Level ' + l + '</h1><div class="rew"><span>' + ic('coin') + '+30 coins</span></div><button class="btn gold">Keep going</button></div>'; document.body.appendChild(d); $('button', d).onclick = () => d.remove(); }
 
@@ -144,7 +144,7 @@ function rate(oppR, score) { const exp = 1 / (1 + Math.pow(10, (oppR - S.rating)
 
 // ---------- daily quests ----------
 const QUESTS = [['game', 'Play a game', 1], ['win', 'Win a game', 1], ['lesson', 'Finish a lesson', 1], ['arcade', 'Play 2 arcade games', 2], ['move25', 'Score 25+ in one move', 1], ['xp', 'Earn 80 XP', 80],
-  ['right', 'Get 25 answers right', 25], ['prem', 'Use a triple square in a game', 1], ['coach90', 'Make 3 moves rated 90%+', 3], ['puzzle', 'Solve 2 best-move puzzles', 2]];
+  ['right', 'Get 25 answers right', 25], ['prem', 'Use a triple square in a game', 1], ['coach90', 'Make 3 moves rated 90%+', 3], ['puzzle', 'Solve 2 best-move puzzles', 2], ['letter', 'Master a letter in Letter Lab', 1], ['sa', 'Finish a Score Attack', 1]];
 function todayQuests() { const r = seeded('q' + today()); const pool = QUESTS.slice(); const out = []; while (out.length < 3) { const k = Math.floor(r() * pool.length); out.push(pool.splice(k, 1)[0]); } return out; }
 function questRoll() { if (S.q.day !== today()) { S.q = { day: today(), c: {}, claimed: {}, bonus: false }; save(); } }
 function quest(k, n) { questRoll(); S.q.c[k] = (S.q.c[k] || 0) + (n || 1); const q = todayQuests().find(x => x[0] === k); if (q && S.q.c[k] - (n || 1) < q[2] && S.q.c[k] >= q[2]) setTimeout(() => { snd.coin(); toast(ic('check') + ' Quest done: ' + q[1] + '. Claim it on the map!'); }, 900); }
@@ -175,12 +175,12 @@ function go(v, arg) {
   view = v; curArg = arg; alive++; $$('.sheet,.coach,.over,.fb').forEach(x => x.remove()); document.body.className = 'view-' + v + ' th-' + S.theme + ' sk-' + S.skin;
   const old = $('#app'), n = document.createElement('div'); n.id = 'app'; old.replaceWith(n); window.scrollTo(0, 0); tabs(); VIEWS[v](arg);
 }
-function tabs() { const t = $('.tabs'); if (!t) return; const L = [['map', 'Journey', 'map'], ['play', 'Play', 'game'], ['arcade', 'Arcade', 'bolt'], ['league', 'League', 'trophy'], ['me', 'Me', 'user']]; const mainOf = { lesson: 'map', drill: 'arcade', shop: 'me', tour: 'play' }; const on = mainOf[view] || view; t.innerHTML = L.map(x => '<button data-go="' + x[0] + '" class="' + (on === x[0] ? 'on' : '') + '">' + ic(x[2]) + '<span>' + x[1] + '</span>' + (x[0] === 'map' && questsReady() ? '<i class="dot"></i>' : '') + '</button>').join(''); }
+function tabs() { const t = $('.tabs'); if (!t) return; const L = [['map', 'Journey', 'map'], ['letters', 'Letters', 'book'], ['play', 'Play', 'game'], ['arcade', 'Arcade', 'bolt'], ['league', 'League', 'trophy']]; const mainOf = { lesson: curArg && String(curArg).startsWith('L_') ? 'letters' : 'map', drill: 'arcade', shop: 'me', tour: 'play' }; const on = mainOf[view] || view; t.innerHTML = L.map(x => '<button data-go="' + x[0] + '" class="' + (on === x[0] ? 'on' : '') + '">' + ic(x[2]) + '<span>' + x[1] + '</span>' + (x[0] === 'map' && questsReady() ? '<i class="dot"></i>' : '') + '</button>').join(''); }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { snd.tap(); go(g.dataset.go, g.dataset.arg); return; }
   const m = e.target.closest('[data-mute]'); if (m) { S.muted = !S.muted; save(); m.innerHTML = ic(S.muted ? 'mute' : 'sound'); if (!S.muted) snd.ok(); }
 });
-function topbar() { return '<div class="top"><button class="pill fire" data-go="me" aria-label="Streak">' + ic('fire') + '<b id="tps">' + S.streak + '</b></button><button class="pill coins" data-go="shop" aria-label="Coins">' + ic('coin') + '<b id="tpc">' + S.coins + '</b></button><span class="pill xp">' + ic('bolt') + '<b id="tpx">' + S.xp + '</b></span><span class="sp"></span><button class="iconbtn" data-mute aria-label="Sound">' + ic(S.muted ? 'mute' : 'sound') + '</button></div>'; }
+function topbar() { return '<div class="top"><button class="pill fire" data-go="me" aria-label="Streak">' + ic('fire') + '<b id="tps">' + S.streak + '</b></button><button class="pill coins" data-go="shop" aria-label="Coins">' + ic('coin') + '<b id="tpc">' + S.coins + '</b></button><span class="pill xp">' + ic('bolt') + '<b id="tpx">' + S.xp + '</b></span><span class="sp"></span><button class="iconbtn" data-go="me" aria-label="Me">' + ic('user') + '</button><button class="iconbtn" data-mute aria-label="Sound">' + ic(S.muted ? 'mute' : 'sound') + '</button></div>'; }
 
 // install prompt
 let deferred = null;

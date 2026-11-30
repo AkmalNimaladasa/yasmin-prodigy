@@ -142,7 +142,9 @@ VIEWS.map = function () {
   const rk = rankOf(S.rating);
   let h = topbar() + '<div class="hero"><div class="ring" style="--p:' + gp + '">' + lexi(goal >= S.goal ? 'happy' : 'idle', 74, 'float') + '</div><div class="hi"><h1>' + greet() + ', ' + esc(S.name) + '!</h1><div class="mute">' + (goal >= S.goal ? 'Daily goal done ✓' : Math.max(0, S.goal - goal) + ' XP to today\'s goal') + '</div><div class="rk" style="color:' + rk[2] + '">' + ic('crown') + rk[1] + ' · ' + S.rating + '</div></div></div>' +
     '<div class="lvl"><b>Level ' + l + '</b><div class="bar"><i style="width:' + ((S.xp - from) / (to - from) * 100) + '%"></i></div><span class="mute sm">' + (to - S.xp) + ' XP</span></div>';
-  if (S.game && !S.game.over && !S.game.tour) h += '<button class="card resume" data-go="game">' + ic('play') + '<span><b>Continue your game</b><br><span class="mute sm">You ' + S.game.sc[0] + ' – ' + S.game.sc[1] + ' ' + esc(BOTS[S.game.bot][0]) + '</span></span></button>';
+  if (S.spinDay !== today()) h += '<button class="card feat" id="spincard"><span class="ti">' + ic('star') + '</span><span><b>Your daily spin is ready!</b><br><span class="mute sm">Coins, hints, freezes, double XP</span></span></button>';
+  h += '<button class="card feat2" data-go="drill" data-arg="sadaily"><span class="ti">' + ic('target') + '</span><span><b>Daily Score Attack</b><br><span class="mute sm">' + (S.saDay === today() ? 'Done today: ' + S.saDaily + '% of max. Beat it tomorrow!' : '5 boards, random letters. How close to the max can you get?') + '</span></span></button>';
+  if (S.game && !S.game.over && !S.game.tour && !S.game.sa) h += '<button class="card resume" data-go="game">' + ic('play') + '<span><b>Continue your game</b><br><span class="mute sm">You ' + S.game.sc[0] + ' – ' + S.game.sc[1] + ' ' + esc(BOTS[S.game.bot][0]) + '</span></span></button>';
   h += '<div class="card quests"><div class="qh"><b>Daily quests</b><span class="mute sm">new tomorrow</span></div>' + qs.map(q => { const c = Math.min(q[2], S.q.c[q[0]] || 0), dn = c >= q[2], cl = S.q.claimed[q[0]]; return '<div class="qrow' + (cl ? ' cl' : '') + '"><span class="qi">' + ic(cl ? 'check' : dn ? 'gift' : 'target') + '</span><span class="qt">' + q[1] + '<div class="bar sm"><i style="width:' + (c / q[2] * 100) + '%"></i></div></span>' + (cl ? '<span class="mute sm">done</span>' : dn ? '<button class="btn gold mini" data-claim="' + q[0] + '">Claim</button>' : '<span class="mute sm">' + c + '/' + q[2] + '</span>') + '</div>'; }).join('') + '</div>';
   h += installCard();
   // path
@@ -152,7 +154,7 @@ VIEWS.map = function () {
     h += '<div class="world" style="--wc:' + u.col + '"><span class="wn">WORLD ' + (ui + 1) + '</span><b>' + u.title + '</b><span class="wp">' + dn + '/' + u.lessons.length + '</span></div>';
     u.lessons.forEach((ls, k) => {
       const i = lessonIdx(ls.id), un = lessonUnlocked(i), d = S.done[ls.id], off = [0, 1, 2, 1, 0, -1, -2, -1][(i) % 8];
-      const letter = ls.kind === 'twos' ? ls.words[0][0] : ls.kind === 'power' ? ls.L : ls.kind === 'stem' ? ls.stem.stem[0] : ls.kind === 'qnou' ? 'Q' : (ls.title.match(/[A-Z]/) || ['W'])[0];
+      const letter = ls.kind === 'sa' ? '★' : ls.kind === 'twos' ? ls.words[0][0] : ls.kind === 'power' ? ls.L : ls.kind === 'stem' ? ls.stem.stem[0] : ls.kind === 'qnou' ? 'Q' : (ls.title.match(/[A-Z]/) || ['W'])[0];
       h += '<div class="nrow" style="--off:' + off + '">' + (i === cur ? '<span class="here">START</span>' : '') + '<button class="node' + (d ? ' done' : '') + (un ? '' : ' lock') + (i === cur ? ' cur' : '') + '" style="--wc:' + u.col + '" ' + (un ? 'data-lesson="' + ls.id + '"' : '') + ' aria-label="' + esc(ls.title) + '">' + (d ? ic('check') : un ? '<span>' + letter + '</span>' : ic('lock')) + (d && (S.hi[ls.id] || 0) >= 100 ? '<i class="crown">' + ic('crown') + '</i>' : '') + '</button><span class="nl">' + ls.title + '</span></div>';
     });
     const allDone = u.lessons.every(x => S.done[x.id]), open = S.done['chest_' + u.id];
@@ -163,6 +165,7 @@ VIEWS.map = function () {
   $$('[data-lesson]').forEach(b => b.onclick = () => { snd.tap(); go('lesson', b.dataset.lesson); });
   $$('[data-claim]').forEach(b => b.onclick = () => { const k = b.dataset.claim; if (S.q.claimed[k]) return; S.q.claimed[k] = 1; addCoins(15, b); addXP(10); snd.coin(); if (todayQuests().every(q => S.q.claimed[q[0]]) && !S.q.bonus) { S.q.bonus = true; S.hintTok++; addCoins(40); setTimeout(() => { confetti(120); toast(ic('gift') + ' All quests done! +40 coins and a hint token'); }, 400); } save(); setTimeout(() => { if (view === 'map' && !$('.sheet,.over')) go('map'); }, 900); });
   $$('[data-chest]').forEach(b => b.onclick = () => openChest(b.dataset.chest));
+  const sc = $('#spincard'); if (sc) sc.onclick = spinSheet;
   bindInstall();
   const c = $('.node.cur'); if (c && S.done.basics) setTimeout(() => { if (view === 'map') c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 250);
   dailyCalendar();
@@ -272,21 +275,22 @@ function runQuiz(title, L, onDone, opts) {
     if (q.t === 'yn') { prompt = q.stem ? 'Can you make a 7-letter word?' : 'Is this a real word?'; body = '<div class="qcard">' + tag + (q.stem ? '<div class="q">' + q.w + '</div>' : wordH(q.w)) + '</div><div class="opts yn"><button class="opt" data-a="1">' + ic('check') + ' Yes</button><button class="opt" data-a="0">' + ic('x') + ' No</button></div>'; }
     else if (q.t === 'mc') { prompt = q.q; body = '<div class="qcard">' + tag + (q.sub ? wordH(q.sub, 'sm') : '') + '</div><div class="opts">' + q.opts.map(o => '<button class="opt' + (o.length > 14 ? ' long' : '') + '" data-a="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>'; }
     else if (q.t === 'calc') { prompt = 'How many points does this score?'; body = '<div class="qcard">' + tag + '<div class="calcw">' + [...q.w].map((c, k) => '<div class="cw">' + tileH(c) + '<span class="pmk ' + (q.prem[k] || 'none') + '">' + (q.prem[k] ? PLAB[q.prem[k]] : '') + '</span></div>').join('') + '</div></div><div class="opts">' + q.opts.map(o => '<button class="opt" data-a="' + o + '">' + o + '</button>').join('') + '</div>'; }
+    else if (q.t === 'rack') { prompt = q.q; body = '<div class="qcard">' + tag + '<div class="word c">' + q.rack.map(c => tileH(c)).join('') + '</div><span class="mute sm">Your letters</span></div><div class="opts">' + q.opts.map(o => '<button class="opt" data-a="' + o + '">' + o + '</button>').join('') + '</div>'; }
     else if (q.t === 'build') { prompt = 'Unscramble the tiles into a word'; body = '<div class="qcard">' + tag + '<div class="build" id="bd"></div><div class="pool" id="pl"></div></div><div class="row"><button class="btn ghost" id="clr">Clear</button><button class="btn ghost" id="giveup">Show me</button></div>'; }
     else if (q.t === 'tap') { prompt = 'Tap every letter that can go ' + (q.side ? 'after ' : 'in front of ') + q.w; body = '<div class="qcard">' + tag + wordH(q.w) + '<div class="letters tap">' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => '<button data-l="' + c + '">' + c + '</button>').join('') + '</div></div><button class="btn" id="tapok">Check</button>'; }
-    $('#app').innerHTML = head(25 + done / total * 75) + '<div class="qwrap">' + lexiSays(prompt, 'idle', 56) + body + '</div>';
+    $('#app').innerHTML = head(25 + done / total * 75) + '<div class="qwrap"><div class="qh2">' + lexi('idle', 46) + '<div class="qtext">' + prompt + '</div>' + (combo >= 5 ? '<span class="mult">' + (combo >= 10 ? '3' : '2') + '× XP</span>' : '') + '</div>' + body + '</div>';
     bindX();
     const answer = (right, el) => {
       $$('.opt').forEach(o => o.disabled = true);
-      if (right) { done++; if (!it.retry) first++; combo++; best = Math.max(best, combo); snd.ok(Math.min(combo, 8)); buzz(12); flash(true); if (el) el.classList.add('ok'); const xp = it.retry ? 2 : 5; xpGot += xp; addXP(xp, el || $('.qcard')); quest('right'); if ([3, 5, 8, 12].includes(combo)) { toast(ic('fire') + ' ' + combo + ' in a row!'); confetti(50, 0.3); if (combo >= 5) addCoins(5); } if (Math.random() < 0.08) { addCoins(5, el || $('.qcard')); snd.coin(); } }
+      if (right) { done++; if (!it.retry) first++; combo++; best = Math.max(best, combo); snd.ok(Math.min(combo, 8)); buzz(12); flash(true); if (el) el.classList.add('ok'); const xp = (it.retry ? 2 : 5) * (combo >= 10 ? 3 : combo >= 5 ? 2 : 1); xpGot += xp; addXP(xp, el || $('.qcard')); quest('right'); if ([3, 5, 8, 12].includes(combo)) { toast(ic('fire') + ' ' + combo + ' in a row!'); confetti(50, 0.3); if (combo >= 5) addCoins(5); } if (Math.random() < 0.08) { addCoins(5, el || $('.qcard')); snd.coin(); } }
       else { if (combo >= 3) toast('Combo lost, keep going!'); combo = 0; snd.bad(); flash(false); buzz([30, 30, 30]); if (el) el.classList.add('bad'); queue.push({ q, retry: true }); if (!opts.review) { S.mist.push(q); if (S.mist.length > 60) S.mist.shift(); save(); } }
-      if (q.t === 'mc' || q.t === 'calc') $$('.opt').forEach(o => { if (o.dataset.a === q.ans) o.classList.add('ok'); else if (o !== el) o.classList.add('dim'); });
+      if (q.t === 'mc' || q.t === 'calc' || q.t === 'rack') $$('.opt').forEach(o => { if (q.sc) o.innerHTML = o.dataset.a + '<small>' + q.sc[o.dataset.a] + ' pts</small>'; if (o.dataset.a === q.ans) o.classList.add('ok'); else if (o !== el) o.classList.add('dim'); });
       const f = document.createElement('div'); f.className = 'fb ' + (right ? 'good' : 'bad');
       f.innerHTML = '<div class="fbh">' + lexi(right ? 'happy' : 'sad', 48) + '<h3>' + (right ? pick(['Correct!', 'Yes!', 'Brilliant!', 'Spot on!', 'Prodigy!']) : 'Not quite') + '</h3></div><p>' + (q.why || '') + (right ? '' : ' <span class="mute">It\'ll come back at the end.</span>') + '</p><button class="btn ' + (right ? 'green' : '') + '" id="cont">Continue</button>';
       document.body.appendChild(f); $('#cont').onclick = () => { f.remove(); snd.tap(); nextQ(); };
     };
     if (q.t === 'yn') $$('.opt').forEach(o => o.onclick = () => answer((o.dataset.a === '1') === q.real, o));
-    if (q.t === 'mc' || q.t === 'calc') $$('.opt').forEach(o => o.onclick = () => answer(o.dataset.a === q.ans, o));
+    if (q.t === 'mc' || q.t === 'calc' || q.t === 'rack') $$('.opt').forEach(o => o.onclick = () => answer(o.dataset.a === q.ans, o));
     if (q.t === 'tap') { const on = new Set(); $$('.letters.tap button').forEach(b => b.onclick = () => { const L2 = b.dataset.l; on.has(L2) ? on.delete(L2) : on.add(L2); b.classList.toggle('on'); snd.tap(); }); $('#tapok').onclick = () => { $('#tapok').disabled = true; const ok = q.hk.length === on.size && q.hk.every(x => on.has(x)); $$('.letters.tap button').forEach(b => { const L2 = b.dataset.l; b.disabled = true; if (q.hk.includes(L2)) b.classList.add(on.has(L2) ? 'ok' : 'miss'); else if (on.has(L2)) b.classList.add('bad'); }); answer(ok, $('.qcard')); }; }
     if (q.t === 'build') {
       const letters = shuffle([...q.w]); let tries = 0; if (letters.join('') === q.w && q.w.length > 2) letters.reverse();
@@ -301,7 +305,9 @@ function runQuiz(title, L, onDone, opts) {
   if (L.study.length) study(); else nextQ();
 }
 VIEWS.lesson = function (id) {
+  if (String(id).startsWith('L_')) return letterLesson(id.slice(2));
   const l = LESSONS.find(x => x.id === id); if (!l) return go('map');
+  if (l.kind === 'sa') return startScoreAttack(false, l.id);
   runQuiz(l.title, buildLesson(l), r => {
     const wasDone = !!S.done[l.id]; S.done[l.id] = 1; activity(); quest('lesson');
     const acc = r.total ? Math.round(r.first / r.total * 100) : 100; if (acc > (S.hi[l.id] || 0)) S.hi[l.id] = acc;

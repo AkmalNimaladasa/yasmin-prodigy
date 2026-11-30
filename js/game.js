@@ -43,6 +43,7 @@ const fmtClock = ms => { const neg = ms < 0; ms = Math.abs(ms); const m = Math.f
 
 VIEWS.game = function () {
   G = S.game; if (!G) return go('play');
+  if (G.sa && G.turn === 1) { if (G.sa.round + 1 >= G.sa.rounds.length) { S.game = null; save(); return go('arcade'); } G.sa.round++; saLoad(); save(); }
   sel = null; hintShown = null; glow = null; G.rack.forEach(t => { if (t.at != null && G.board[t.at]) { t.at = null; t.as = null; } });
   $('#app').innerHTML = '<div class="gbar"><button class="iconbtn" id="gmenu" aria-label="Menu">' + ic('menu') + '</button>' +
     '<div class="sc" id="sc0">' + meAv('sm') + '<div class="scn"><div class="nm">' + esc(S.name) + '</div><b id="s0">' + G.sc[0] + '</b></div>' + (G.clock ? '<span class="clk" id="clk">' + fmtClock(G.clock.left) + '</span>' : '') + '</div>' +
@@ -58,6 +59,7 @@ VIEWS.game = function () {
   if (G.turn === 1 && !G.over && !botBusy) setTimeout(botTurn, 600);
   if (G.turn === 0) prepCoach();
   startClock();
+  if (G.sa) { saInfo(); $('#swap').innerHTML = ic('x') + 'Skip'; $('#swap').onclick = () => { if (G.turn !== 0) return; if (!confirm('Skip this board? It scores 0.')) return; recall(); const b = getCoach()[0]; saMove(null, b, 0, null, [], b ? explainMove(G.board, b.placed) : []); }; }
   if (!S.tutDone && G.log.length === 0) setTimeout(() => { if (view === 'game') firstGameTips(); }, 900);
 };
 function firstGameTips() { S.tutDone = true; save(); sheet(lexiSays('<b>How to play</b><br>Drag a tile from your rack onto the board, or tap a tile then tap a square. Tap a placed tile to take it back.', 'happy') + '<div class="legend"><span class="cell TW">3W</span> triple word <span class="cell DW">2W</span> double word <span class="cell TL">3L</span> triple letter <span class="cell DL">2L</span> double letter</div><p class="mute sm">Your score shows in a bubble before you play. Stuck? Tap <b>Lexi</b> for a nudge. Double-tap the board to zoom.</p><button class="btn" data-close>Let\'s play!</button>'); }
@@ -66,14 +68,16 @@ function gameMenu() {
   sheet('<h2>Game menu</h2><div class="menu"><button data-a="zoom">' + ic('zoom') + (z ? 'Zoom out' : 'Zoom in') + '</button><button data-a="tiles">' + ic('game') + 'Tile tracker</button><button data-a="pass">' + ic('back') + 'Pass this turn</button><button data-a="help">' + ic('bulb') + 'How to play</button><button data-a="quit" class="red">' + ic('x') + 'Resign</button></div><button class="btn" data-a="home">Save and exit</button>', (e, d) => {
     const a = e.target.closest('[data-a]'); if (!a) return; d.remove(); const k = a.dataset.a;
     if (k === 'zoom') { $('#bw').classList.toggle('zoom'); fitPrem(); }
+    else if (k === 'pass' && G.sa) { $('#swap').click(); }
     else if (k === 'pass') { if (G.turn === 0 && !G.over && confirm('Pass your turn?')) { recall(); G.zeros++; G.last = []; logMove(0, 'passed', 0); endTurnCheck(0); } }
-    else if (k === 'quit') { if (confirm('Resign this game? It counts as a loss.')) { G.sc[0] = Math.min(G.sc[0], G.sc[1] - 1); finish(true); } }
-    else if (k === 'home') go(G.tour ? 'tour' : 'play'); else if (k === 'tiles') unseenSheet(); else if (k === 'help') firstGameTips();
+    else if (k === 'quit' && G.sa) { S.game = null; save(); go('arcade'); } else if (k === 'quit') { if (confirm('Resign this game? It counts as a loss.')) { G.sc[0] = Math.min(G.sc[0], G.sc[1] - 1); finish(true); } }
+    else if (k === 'home') go(G.sa ? 'arcade' : G.tour ? 'tour' : 'play'); else if (k === 'tiles') unseenSheet(); else if (k === 'help') firstGameTips();
   });
 }
 function updTurn() { const a = $('#sc0'), b = $('#sc1'); if (a) a.classList.toggle('turn', G.turn === 0); if (b) b.classList.toggle('turn', G.turn === 1); }
 function lastMoveTxt(html) {
   const e = $('#lm'); if (!e) return; if (html != null) { e.innerHTML = html; return; }
+  if (G.sa && html == null) { if (G.turn === 0) return saInfo(); }
   const l = G.log[G.log.length - 1];
   let h = l ? (l.p ? esc(oppName()) : 'You') + ' ' + (l.w ? 'played <b>' + l.w + '</b> for <b>' + l.s + '</b>' : l.t) : (G.turn === 0 ? 'Drag tiles onto the board, or tap a tile then a square.' : '');
   if (G.tour && G.lastBot && G.turn === 0 && !G.over && !placedTiles().length) h += ' <button class="chal" id="chal">' + ic('hand') + 'Challenge</button>';
@@ -152,6 +156,7 @@ function startDrag(e, id, el) {
 function recall() { if (!G) return; G.rack.forEach(t => { t.at = null; t.as = null; }); sel = null; hintShown = null; snd.clack(3); after(); }
 function updPlay() {
   const b = $('#playb'); if (!b) return; const pl = placedTiles(); $$('.bub').forEach(x => x.remove());
+  if (G.sa && G.turn !== 0) { b.disabled = true; b.textContent = 'Scored'; return; }
   if (G.turn !== 0 || G.over) { b.disabled = true; b.innerHTML = G.over ? 'Game over' : '<span class="thinking"><i></i><i></i><i></i></span>'; return; }
   if (!pl.length) { b.disabled = true; b.textContent = 'Play'; return; }
   const r = WP.evaluate(G.board, pl);
@@ -185,6 +190,7 @@ function playMove() {
   const pl = placedTiles(); const r = WP.evaluate(G.board, pl); if (!r.ok) { snd.bad(); toast(r.err, true); return; }
   const mv = getCoach(), best = mv[0], pct = best ? Math.min(100, Math.round(r.score / best.score * 100)) : 100;
   const ex = explainMove(G.board, pl.map(p => ({ i: p.i, ch: p.ch, b: p.b }))); const bex = best ? explainMove(G.board, best.placed) : [];
+  if (G.sa) { S.coachSum += pct; S.coachN++; if (r.score >= 25) quest('move25'); if (usesPrem(pl, ['TW', 'TL'])) quest('prem'); return saMove(r, best, pct, pl.map(p => ({ i: p.i, ch: p.ch, b: p.b })), ex, bex); }
   pl.forEach(p => { G.board[p.i] = { ch: p.ch, b: p.b }; });
   G.rack = G.rack.filter(t => t.at == null); while (G.rack.length < 7 && G.bag.length) G.rack.push({ ch: G.bag.pop(), id: 0, at: null, as: null });
   G.rack.forEach((t, k) => t.id = k);
@@ -237,7 +243,7 @@ function makePhony(moves, rack) {
   return null;
 }
 function botTurn() {
-  if (!G || G.over || G.turn !== 1 || botBusy) return; botBusy = true; updPlay();
+  if (!G || G.sa || G.over || G.turn !== 1 || botBusy) return; botBusy = true; updPlay();
   const myG = G; const t0 = Date.now();
   setTimeout(() => {
     let moves = []; try { moves = WP.genMoves(myG.board, myG.opp); } catch (e) {}

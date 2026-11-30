@@ -1,6 +1,6 @@
 // Offline: shell network-first, dictionary + fonts cache-first
-const V = 'yp-v3';
-const SHELL = ['./', 'index.html', 'css/style.css?v=3', 'js/engine.js?v=3', 'js/drills.js?v=3', 'js/core.js?v=3', 'js/game.js?v=3', 'js/learn.js?v=3', 'js/views.js?v=3', 'data/dict.bin?v=3', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'yp-v4';
+const SHELL = ['./', 'index.html', 'css/style.css?v=4', 'js/engine.js?v=4', 'js/drills.js?v=4', 'js/core.js?v=4', 'js/game.js?v=4', 'js/learn.js?v=4', 'js/coach.js?v=4', 'js/views.js?v=4', 'data/dict.bin?v=4', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'yp-cdn').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
