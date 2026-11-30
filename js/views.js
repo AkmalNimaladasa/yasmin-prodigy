@@ -271,7 +271,7 @@ VIEWS.welcome = function () {
   document.body.insertAdjacentHTML('beforeend', '<nav class="tabs"></nav>');
   document.body.className = 'th-' + S.theme + ' sk-' + S.skin; xpBoost();
   $('#app').innerHTML = '<div class="splash">' + lexi('happy', 120, 'float') + '<p class="mute">Shuffling the tiles…</p></div>';
-  fetch('data/dict.bin?v=2').then(r => { if (!r.ok) throw new Error('dict ' + r.status); return r.arrayBuffer(); }).then(buf => {
+  fetch('data/dict.bin?v=3').then(r => { if (!r.ok) throw new Error('dict ' + r.status); return r.arrayBuffer(); }).then(buf => {
     WP.loadDict(buf); go(S.onboard ? 'map' : 'welcome');
   }).catch(() => { $('#app').innerHTML = '<div class="card center" style="margin-top:30vh"><b>Couldn\'t load the word list.</b><p class="mute">Check your internet connection for the first launch.</p><button class="btn" onclick="location.reload()">Try again</button></div>'; });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

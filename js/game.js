@@ -141,7 +141,9 @@ function startDrag(e, id, el) {
     if (d.ghost) d.ghost.remove(); el.style.opacity = '';
     if (ev.type === 'pointercancel' && !d.moved) return;
     if (!d.moved) { if (t.at != null) { t.at = null; t.as = null; snd.pick(); after(); return; } sel = sel === t.id ? null : t.id; snd.tap(); drawRack(); return; }
-    if (d.over) { d.over.classList.remove('over'); const i = +d.over.dataset.i; const prev = t.at; t.at = null; if (placedTiles().some(p => p.i === i)) { t.at = prev; after(); return; } placeTile(t, i); return; }
+    if (d.over) d.over.classList.remove('over');
+    { const u2 = document.elementFromPoint(ev.clientX, ev.clientY - 34); const c2 = u2 && u2.closest('#board .cell'); if (c2 && !G.board[+c2.dataset.i]) d.over = c2; }
+    if (d.over) { const i = +d.over.dataset.i; const prev = t.at; t.at = null; if (placedTiles().some(p => p.i === i)) { t.at = prev; after(); return; } placeTile(t, i); return; }
     const u = document.elementFromPoint(ev.clientX, ev.clientY); if (u && u.closest('.rackwrap') && t.at != null) { t.at = null; t.as = null; snd.pick(); after(); return; }
     drawBoard(); drawRack();
   };
